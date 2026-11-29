@@ -362,7 +362,7 @@ namespace ProperDim
 				_gammaService.SetTargetGamma(m.DeviceName, targetHardwareBrightness);
 			}
 
-			// Apply subtle desaturation globally, with additional dimming below 50%.
+			// Apply desaturation and a subtle warm tint globally, with additional dimming below 50%.
 			_gammaService.SetGlobalMagnification(targetHardwareBrightness);
 		}
 

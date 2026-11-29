@@ -61,6 +61,9 @@ The tabs look like this at the top of the ProperDim window:
 __| Controls |____________________________________________________
 - Home of the main brightness slider. Adjust this to change the 
 brightness level of your displays. 
+- Colours gently desaturate as brightness decreases, by up to 8%
+at the darkest setting. Full brightness keeps the original colours.
+- A subtle warm tint is added as the screen dims.
 - Below that are six "Quick-Set" shortcut buttons for one-click 
 precise adjustments.
 - The "Adjust Minimum" window link at the bottom of the tab page
@@ -153,9 +156,9 @@ displays connected via cables like HDMI. Unfortunately, most
 virtual displays such as ScreenCast or those hooked up via USB 
 are not fully supported, and will only visibly change brightness 
 below 50%. 
-- Why doesn't ProperDim have blue light filter support like other 
-dimming apps? Because I find the built in night light filter in 
-Windows works just fine for my red light needs.
+- Why doesn't ProperDim have adjustable blue light filter controls
+like other dimming apps? ProperDim adds only a subtle warm tint as
+it dims; the built-in Windows night light filter offers more control.
 
 
            '///,\\\   Development Notes   ///,\\\'

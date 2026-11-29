@@ -96,7 +96,7 @@ public class HardwareGammaService : IDisposable
 		}
 		else
 		{
-			Debug.WriteLine($"Unable to apply the global brightness and saturation effect at brightness {globalBrightness}.");
+			Debug.WriteLine($"Unable to apply the global brightness and color effect at brightness {globalBrightness}.");
 		}
 	}
 
@@ -124,18 +124,20 @@ public class HardwareGammaService : IDisposable
 		}
 
 		float f = (float)visualFactor;
-		float desaturation = (float)(0.65 * (1.0 - Math.Clamp(globalBrightness, 0.0, 1.0)));
+		double dimming = 1.0 - Math.Clamp(globalBrightness, 0.0, 1.0);
+		float desaturation = (float)(0.50 * dimming);
 		float saturation = 1.0f - desaturation;
-		// Blend toward luminance using the Magnification API's row-vector matrix layout.
+		float warmBlueFactor = f * (float)(1.0 - 0.2 * dimming);
+		// Blend toward luminance and gently reduce blue in the row-vector matrix layout.
 		float red = 0.2126f * desaturation;
 		float green = 0.7152f * desaturation;
 		float blue = 0.0722f * desaturation;
 		return new MAGCOLOREFFECT
 		{
 			transform = [
-				f * (saturation + red), f * red, f * red, 0, 0,
-				f * green, f * (saturation + green), f * green, 0, 0,
-				f * blue, f * blue, f * (saturation + blue), 0, 0,
+				f * (saturation + red), f * red, warmBlueFactor * red, 0, 0,
+				f * green, f * (saturation + green), warmBlueFactor * green, 0, 0,
+				f * blue, f * blue, warmBlueFactor * (saturation + blue), 0, 0,
 				0, 0, 0, 1, 0,
 				0, 0, 0, 0, 1
 			]

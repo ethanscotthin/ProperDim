@@ -18,9 +18,9 @@ ProperDim is a tiny-but-mighty screen brightness management and automation utili
 - Are you running at least Windows 10? ***Then, YES!***
 - Have the brightness options that came with your screen left you feeling unsatisfied and yearning for more? ***Then, YES!***
 - Do you want to adjust your screens physical backlight? ***Then, NO!***
-- Are you looking for something with a blue light filter? ***Then, NO!***
+- Are you looking for dedicated blue light filter controls? ***Then, NO!*** ProperDim adds only a subtle warm tint while dimming.
 - Do you want your screen to go very dark? ***Then, YES!***
-- Do you want to adjust your screens contrast, saturation, or that sort of thing? ***Then, NO!***
+- Do you want manual contrast or saturation controls? ***Then, NO!*** Colours are gently desaturated automatically as brightness decreases.
 - Do you use multiple screens with one of them being a virtual (wireless) or USB connected device? ***Then, MAYBE!*** (see <b>Multiple Monitor Support</b> below for details)
 
 ## What are the features of ProperDim?
@@ -28,6 +28,7 @@ ProperDim is a tiny-but-mighty screen brightness management and automation utili
 <h3 align="center">Main Controls</h3>
 
 <p>The <b>Controls</b> tab is home to a responsive brightness slider which utilizes a hybrid dimming method that takes advantage of gamma adjustments in tandem with RGB manipulation to bring as accurate of an image as possible without sacrificing how low the brightness goes. Six QuickSet buttons are provided for instant access to common brightness levels. Below these you can find a link to open the <b>Adjust Minimum Brightness</b> settings.</p>
+<p>Colours also become very slightly less saturated as brightness decreases, with at most an 8% reduction at the darkest setting. Full brightness keeps the original colours, while dimmed greys take on a slight warm tint.</p>
 <p align="center"><img width="450" src="https://github.com/user-attachments/assets/182fb54a-04b4-4eea-8818-6ea1cc61d758" /></p>
 
 <h3 align="center">Minimum Brightness</h3>
