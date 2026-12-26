@@ -82,6 +82,8 @@ namespace ProperDim
 
 		public void HardResetDisplays()
 		{
+			_warmth = 0.0;
+
 			// 1. Reset hardware gamma and magnification
 			foreach (var m in Monitors)
 			{
@@ -265,6 +267,7 @@ namespace ProperDim
 		private double _currentGlobalBrightness = 1.0;
 		private double _lastAppliedHardwareBrightness = 1.0;
 		private double _lockedHardwareBrightness = 1.0;
+		private double _warmth;
 
 		public void TriggerSave()
 		{
@@ -356,14 +359,21 @@ namespace ProperDim
 				}
 			}
 
-			// --- APPLY GLOBAL BRIGHTNESS ---
-			foreach (var m in Monitors)
+			ApplyBrightnessAndWarmth(targetHardwareBrightness);
+		}
+
+		private void ApplyBrightnessAndWarmth(double targetHardwareBrightness)
+		{
+			bool useMonitorGammaRamps = Monitors.Count > 0 && Monitors.All(m => m.GammaSupported && !m.IsHdrEnabled);
+			double gammaWarmth = useMonitorGammaRamps ? _warmth : 0.0;
+			double magnificationWarmth = useMonitorGammaRamps ? 0.0 : _warmth;
+
+			foreach (var monitor in Monitors)
 			{
-				_gammaService.SetTargetGamma(m.DeviceName, targetHardwareBrightness);
+				_gammaService.SetTargetGamma(monitor.DeviceName, targetHardwareBrightness, gammaWarmth);
 			}
 
-			// Apply desaturation and a subtle warm tint globally, with additional dimming below 50%.
-			_gammaService.SetGlobalMagnification(targetHardwareBrightness);
+			_gammaService.SetGlobalMagnification(targetHardwareBrightness, magnificationWarmth);
 		}
 
 		public void ApplyBrightnessAnimated(double opacity, bool ignoreMinimum = false)
@@ -627,11 +637,21 @@ namespace ProperDim
 		private void OnHotkeyPressed(int id)
 		{
 			if (!ConfigManager.Settings.HotkeysEnabled) return;
-			if (id != HOTKEY_ID_UP && id != HOTKEY_ID_DOWN) return;
+			if (id != HOTKEY_ID_UP && id != HOTKEY_ID_DOWN
+				&& id != HOTKEY_ID_COLOR_COOLER && id != HOTKEY_ID_COLOR_WARMER) return;
 
-			// Prevent Windows key auto-repeat from moving the brightness too rapidly
+			// Prevent Windows key auto-repeat from changing settings too rapidly
 			if ((DateTime.Now - _lastHotkeyTime).TotalMilliseconds < 75) return;
 			_lastHotkeyTime = DateTime.Now;
+
+			if (id == HOTKEY_ID_COLOR_COOLER || id == HOTKEY_ID_COLOR_WARMER)
+			{
+				_warmth = Math.Clamp(_warmth + (id == HOTKEY_ID_COLOR_WARMER ? 0.1 : -0.1), 0.0, 1.0);
+				ApplyBrightnessAndWarmth(_lastAppliedHardwareBrightness);
+				_brightnessOverlay ??= new BrightnessOverlay();
+				_brightnessOverlay.ShowColorTemperature(_warmth);
+				return;
+			}
 
 			double baseValue = _gammaAnimator.IsActive
 				? _gammaAnimator.TargetValue

@@ -33,7 +33,20 @@ public partial class BrightnessOverlay : Window
 	{
 		DirectionText.Text = increasing ? "Brightness increasing" : "Brightness decreasing";
 		UpdateBrightness(brightness);
+		ShowOverlay();
+	}
 
+	public void ShowColorTemperature(double warmth)
+	{
+		double temperature = Math.Clamp(warmth, 0.0, 1.0);
+		DirectionText.Text = "Color temperature";
+		PercentageText.Text = $"Warm {Math.Round(temperature * 100)}%";
+		BrightnessBar.Value = temperature;
+		ShowOverlay();
+	}
+
+	private void ShowOverlay()
+	{
 		Rect workArea = SystemParameters.WorkArea;
 		Left = Math.Max(workArea.Left, workArea.Right - Width - 24);
 		Top = Math.Max(workArea.Top, workArea.Top + (workArea.Height - Height) / 2);

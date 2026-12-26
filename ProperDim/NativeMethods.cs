@@ -228,6 +228,8 @@ internal static class NativeMethods
 
 	public const int HOTKEY_ID_UP = 9000;
 	public const int HOTKEY_ID_DOWN = 9001;
+	public const int HOTKEY_ID_COLOR_COOLER = 9002;
+	public const int HOTKEY_ID_COLOR_WARMER = 9003;
 	public const int MOD_ALT = 0x0001;
 	public const int MOD_CTRL = 0x0002;
 	public const int MOD_SHIFT = 0x0004;

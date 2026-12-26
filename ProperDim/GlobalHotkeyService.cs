@@ -41,14 +41,18 @@ public class GlobalHotkeyService : IDisposable
 
 		UnregisterHotKey(handle, HOTKEY_ID_UP);
 		UnregisterHotKey(handle, HOTKEY_ID_DOWN);
+		UnregisterHotKey(handle, HOTKEY_ID_COLOR_COOLER);
+		UnregisterHotKey(handle, HOTKEY_ID_COLOR_WARMER);
 
 		if (!isEnabled) return;
 
 		RegisterSingleHotkey(handle, HOTKEY_ID_UP, increaseHotkey);
 		RegisterSingleHotkey(handle, HOTKEY_ID_DOWN, decreaseHotkey);
+		RegisterSingleHotkey(handle, HOTKEY_ID_COLOR_COOLER, increaseHotkey, addShift: true);
+		RegisterSingleHotkey(handle, HOTKEY_ID_COLOR_WARMER, decreaseHotkey, addShift: true);
 	}
 
-	private static void RegisterSingleHotkey(IntPtr handle, int id, string hotkeyString)
+	private static void RegisterSingleHotkey(IntPtr handle, int id, string hotkeyString, bool addShift = false)
 	{
 		if (string.IsNullOrEmpty(hotkeyString)) return;
 		int modifiers = 0;
@@ -67,6 +71,7 @@ public class GlobalHotkeyService : IDisposable
 				default: if (!Enum.TryParse<Key>(p, true, out key)) key = Key.None; break;
 			}
 		}
+		if (addShift) modifiers |= MOD_SHIFT;
 		if (key != Key.None)
 		{
 			int vkey = KeyInterop.VirtualKeyFromKey(key);

@@ -49,7 +49,8 @@ ProperDim is a tiny-but-mighty screen brightness management and automation utili
 <h3 align="center">Hotkeys</h3>
 
 <p>With <b>Hotkeys</b> enabled you can program ProperDim to accept global hotkey commands to increase or decrease your brightness anytime and anywhere without needing to interact with the program directly. When using your assigned hotkeys, adjustments are done in 5% increments by tapping, or by holding down your hotkeys for larger adjustment changes.</p>
-<p>A small overlay on the right side of the primary screen shows whether brightness is increasing or decreasing, along with the current percentage and a brightness bar. It does not take focus or block mouse clicks, and disappears 1.5 seconds after the last hotkey adjustment.</p>
+<p>Hold <b>Shift</b> with the assigned brightness-decrease hotkey to increase warmth, or with the brightness-increase hotkey to reduce warmth toward neutral. The overlay shows Warm 0% (neutral) through Warm 100%; the maximum now uses a stronger amber tint. Regular hotkeys continue to adjust brightness.</p>
+<p>A small overlay on the right side of the primary screen shows brightness changes and their current percentage, or the current Warm 0–100% level. Warm 0% is neutral. It does not take focus or block mouse clicks, and disappears 1.5 seconds after the last hotkey adjustment.</p>
 <p align="center"><img width="450" src="https://github.com/user-attachments/assets/3d12939f-08ea-4e28-998c-f65fdad70da5" /></p>
 
 <h3 align="center">System Tray Control</h3>

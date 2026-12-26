@@ -105,10 +105,17 @@ This tab allows you to change your default hotkeys settings, which
 are [ctrl + alt + up] to increase the brightness, and 
 [ctrl + alt + down] to decrease the brightness. You can also 
 completely disable the hotkeys here by unchecking the checkbox.
+Hold Shift with the assigned brightness-decrease hotkey to increase
+warmth, or with the brightness-increase hotkey to reduce warmth
+toward neutral. The overlay shows Warm 0% (neutral) through Warm
+100%, with a stronger amber tint at the maximum. Regular hotkeys
+continue to adjust brightness.
 Each hotkey adjustment shows a small overlay on the right side of
 the primary screen with the direction, current brightness percentage,
 and a brightness bar. It will not take focus or block mouse clicks,
 and disappears 1.5 seconds after the last hotkey adjustment.
+Color-temperature shortcuts use the same overlay to show the current
+Warm 0–100% level; Warm 0% is neutral.
 
 __| Options |_____________________________________________________
 This tab contains application settings and management buttons. 

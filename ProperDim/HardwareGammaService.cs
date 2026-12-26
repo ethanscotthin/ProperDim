@@ -25,14 +25,20 @@ namespace ProperDim;
 
 public class HardwareGammaService : IDisposable
 {
+	private const double MaximumGreenOutputGain = 0.72;
+	private const double MaximumBlueOutputGain = 0.36;
+
 	private Timer _watchdogTimer;
 	private bool _isRunning;
 	private readonly int _intervalMs = 1000;
 
 	private readonly ConcurrentDictionary<string, double> _targetGammas = new();
+	private readonly ConcurrentDictionary<string, double> _targetWarmths = new();
 	private readonly ConcurrentDictionary<string, double> _appliedGammas = new();
+	private readonly ConcurrentDictionary<string, double> _appliedWarmths = new();
 	private readonly Lock _rampLock = new();
 	private double _currentGlobalBrightness = 1.0;
+	private double _currentWarmth;
 
 	private RAMP _sharedRamp = new()
 	{
@@ -67,10 +73,12 @@ public class HardwareGammaService : IDisposable
 		_watchdogTimer?.Change(Timeout.Infinite, Timeout.Infinite);
 	}
 
-	public void SetTargetGamma(string deviceName, double gamma)
+	public void SetTargetGamma(string deviceName, double gamma, double warmth = 0.0)
 	{
+		warmth = Math.Clamp(warmth, 0.0, 1.0);
 		_targetGammas[deviceName] = gamma;
-		ApplyGamma(deviceName, gamma);
+		_targetWarmths[deviceName] = warmth;
+		ApplyGamma(deviceName, gamma, warmth);
 	}
 
 	public static bool TestGammaSupport(string deviceName)
@@ -85,14 +93,17 @@ public class HardwareGammaService : IDisposable
 		return false;
 	}
 
-	public void SetGlobalMagnification(double globalBrightness)
+	public void SetGlobalMagnification(double globalBrightness, double warmth = 0.0)
 	{
-		if (Math.Abs(_currentGlobalBrightness - globalBrightness) < 0.0001) return;
+		warmth = Math.Clamp(warmth, 0.0, 1.0);
+		if (Math.Abs(_currentGlobalBrightness - globalBrightness) < 0.0001
+			&& Math.Abs(_currentWarmth - warmth) < 0.0001) return;
 
-		var effect = CreateGlobalColorEffect(globalBrightness);
+		var effect = CreateGlobalColorEffect(globalBrightness, warmth);
 		if (NativeMethods.MagSetFullscreenColorEffect(ref effect))
 		{
 			_currentGlobalBrightness = globalBrightness;
+			_currentWarmth = warmth;
 		}
 		else
 		{
@@ -100,9 +111,10 @@ public class HardwareGammaService : IDisposable
 		}
 	}
 
-	internal static MAGCOLOREFFECT CreateGlobalColorEffect(double globalBrightness)
+	internal static MAGCOLOREFFECT CreateGlobalColorEffect(double globalBrightness, double warmth = 0.0)
 	{
 		double visualFactor = 1.0;
+		warmth = Math.Clamp(warmth, 0.0, 1.0);
 
 		if (globalBrightness < 0.5)
 		{
@@ -128,16 +140,18 @@ public class HardwareGammaService : IDisposable
 		float desaturation = (float)(0.50 * dimming);
 		float saturation = 1.0f - desaturation;
 		float warmBlueFactor = f * (float)(1.0 - 0.2 * dimming);
-		// Blend toward luminance and gently reduce blue in the row-vector matrix layout.
+		float greenTemperatureFactor = (float)(1.0 - (1.0 - MaximumGreenOutputGain) * warmth);
+		float blueTemperatureFactor = (float)(1.0 - (1.0 - MaximumBlueOutputGain) * warmth);
+		// Apply the warmth gains to the green and blue output channels.
 		float red = 0.2126f * desaturation;
 		float green = 0.7152f * desaturation;
 		float blue = 0.0722f * desaturation;
 		return new MAGCOLOREFFECT
 		{
 			transform = [
-				f * (saturation + red), f * red, warmBlueFactor * red, 0, 0,
-				f * green, f * (saturation + green), warmBlueFactor * green, 0, 0,
-				f * blue, f * blue, warmBlueFactor * (saturation + blue), 0, 0,
+				f * (saturation + red), f * red * greenTemperatureFactor, warmBlueFactor * red * blueTemperatureFactor, 0, 0,
+				f * green, f * (saturation + green) * greenTemperatureFactor, warmBlueFactor * green * blueTemperatureFactor, 0, 0,
+				f * blue, f * blue * greenTemperatureFactor, warmBlueFactor * (saturation + blue) * blueTemperatureFactor, 0, 0,
 				0, 0, 0, 1, 0,
 				0, 0, 0, 0, 1
 			]
@@ -151,7 +165,8 @@ public class HardwareGammaService : IDisposable
 		{
 			foreach (var kvp in _targetGammas)
 			{
-				ApplyGamma(kvp.Key, kvp.Value, force: true);
+				double warmth = _targetWarmths.TryGetValue(kvp.Key, out double targetWarmth) ? targetWarmth : 0.0;
+				ApplyGamma(kvp.Key, kvp.Value, warmth, force: true);
 			}
 		}
 		finally
@@ -160,12 +175,18 @@ public class HardwareGammaService : IDisposable
 		}
 	}
 
-	private void ApplyGamma(string deviceName, double targetGamma, bool force = false)
+	private void ApplyGamma(string deviceName, double targetGamma, double warmth, bool force = false)
 	{
 		// Hard floor at 0.5 to respect Windows Driver limits and prevent screen blackouts.
 		double hardwareTarget = Math.Max(0.5, Math.Min(1.0, targetGamma));
+		double greenGain = SrgbToLinear(1.0 - (1.0 - MaximumGreenOutputGain) * warmth);
+		double blueGain = SrgbToLinear(1.0 - (1.0 - MaximumBlueOutputGain) * warmth);
 
-		if (!force && _appliedGammas.TryGetValue(deviceName, out double lastApplied) && Math.Abs(hardwareTarget - lastApplied) < 0.001)
+		if (!force
+			&& _appliedGammas.TryGetValue(deviceName, out double lastApplied)
+			&& Math.Abs(hardwareTarget - lastApplied) < 0.001
+			&& _appliedWarmths.TryGetValue(deviceName, out double lastWarmth)
+			&& Math.Abs(warmth - lastWarmth) < 0.001)
 		{
 			return;
 		}
@@ -180,10 +201,15 @@ public class HardwareGammaService : IDisposable
 				RAMP currentRamp = new() { Red = new ushort[256], Green = new ushort[256], Blue = new ushort[256] };
 				if (NativeMethods.GetDeviceGammaRamp(dc, ref currentRamp))
 				{
-					ushort expected = (ushort)(hardwareTarget * 65535);
-					if (Math.Abs(currentRamp.Red[255] - expected) < 256)
+					ushort expectedRed = (ushort)(hardwareTarget * 65535);
+					ushort expectedGreen = (ushort)(LinearToSrgb(SrgbToLinear(hardwareTarget) * greenGain) * 65535);
+					ushort expectedBlue = (ushort)(LinearToSrgb(SrgbToLinear(hardwareTarget) * blueGain) * 65535);
+					if (Math.Abs(currentRamp.Red[255] - expectedRed) < 256
+						&& Math.Abs(currentRamp.Green[255] - expectedGreen) < 256
+						&& Math.Abs(currentRamp.Blue[255] - expectedBlue) < 256)
 					{
 						_appliedGammas[deviceName] = hardwareTarget;
+						_appliedWarmths[deviceName] = warmth;
 						return; // Hardware matches expected state, skip costly update
 					}
 				}
@@ -192,19 +218,33 @@ public class HardwareGammaService : IDisposable
 			{
 				double normalized = i / 255.0;
 
-				// Linear scaling: Proportional reduction of the white point ceiling instead of crushing midtones
-				ushort value = (ushort)(normalized * hardwareTarget * 65535);
-
-				_sharedRamp.Red[i] = value;
-				_sharedRamp.Green[i] = value;
-				_sharedRamp.Blue[i] = value;
+				double brightnessValue = normalized * hardwareTarget;
+				_sharedRamp.Red[i] = (ushort)(brightnessValue * 65535);
+				_sharedRamp.Green[i] = (ushort)(LinearToSrgb(SrgbToLinear(brightnessValue) * greenGain) * 65535);
+				_sharedRamp.Blue[i] = (ushort)(LinearToSrgb(SrgbToLinear(brightnessValue) * blueGain) * 65535);
 			}
 
 			if (NativeMethods.SetDeviceGammaRamp(dc, ref _sharedRamp))
 			{
 				_appliedGammas[deviceName] = hardwareTarget;
+				_appliedWarmths[deviceName] = warmth;
 			}
 		}
+	}
+
+	private static double SrgbToLinear(double value)
+	{
+		return value <= 0.04045
+			? value / 12.92
+			: Math.Pow((value + 0.055) / 1.055, 2.4);
+	}
+
+	private static double LinearToSrgb(double value)
+	{
+		value = Math.Clamp(value, 0.0, 1.0);
+		return value <= 0.0031308
+			? value * 12.92
+			: 1.055 * Math.Pow(value, 1.0 / 2.4) - 0.055;
 	}
 
 	public void Dispose()
